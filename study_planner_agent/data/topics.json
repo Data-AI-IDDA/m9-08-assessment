@@ -1,0 +1,51 @@
+{
+  "Machine Learning": {
+    "Linear Algebra": {
+      "hours": 5,
+      "priority": "High",
+      "description": "Vectors, matrices, matrix multiplication, eigenvalues and eigenvectors."
+    },
+    "Probability": {
+      "hours": 4,
+      "priority": "Medium",
+      "description": "Probability rules, conditional probability, Bayes theorem and distributions."
+    },
+    "Regression": {
+      "hours": 6,
+      "priority": "High",
+      "description": "Linear regression, logistic regression and model evaluation."
+    },
+    "Decision Trees": {
+      "hours": 3,
+      "priority": "Medium",
+      "description": "Tree-based models, information gain and random forests."
+    },
+    "Neural Networks": {
+      "hours": 8,
+      "priority": "High",
+      "description": "Perceptrons, backpropagation and deep learning fundamentals."
+    }
+  },
+  "Python": {
+    "Functions": {
+      "hours": 2,
+      "priority": "High",
+      "description": "Function definitions, arguments and return values."
+    },
+    "OOP": {
+      "hours": 5,
+      "priority": "High",
+      "description": "Classes, objects, inheritance, encapsulation and polymorphism."
+    },
+    "Modules": {
+      "hours": 2,
+      "priority": "Low",
+      "description": "Importing modules and organizing Python projects."
+    },
+    "Exceptions": {
+      "hours": 3,
+      "priority": "Medium",
+      "description": "Exception handling using try, except, else and finally."
+    }
+  }
+}
