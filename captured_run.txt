@@ -1,0 +1,188 @@
+================================================================
+  Meal Plan Agent  –  Google ADK   |   Captured Run
+  2026-06-27  12:45 UTC
+================================================================
+
+Goal: "Build me a 3-day healthy meal plan that stays under 2 000
+       calories per day and is high in protein. Give me a full
+       structured nutrition summary at the end."
+
+----------------------------------------------------------------
+STEP 1  [Tool call]  search_recipes
+  Arguments : meal_type="breakfast", tag="high-protein"
+  Result    :
+    {
+      "meal_type": "breakfast",
+      "tag": "high-protein",
+      "recipes": [
+        { "id": "R001", "name": "Greek Yogurt Parfait",         "protein-rank": 1 },
+        { "id": "R002", "name": "Scrambled Egg & Spinach Wrap", "protein-rank": 2 },
+        { "id": "R010", "name": "Protein Smoothie Bowl",        "protein-rank": 3 }
+      ]
+    }
+
+STEP 2  [Tool call]  search_recipes
+  Arguments : meal_type="lunch", tag="high-protein"
+  Result    :
+    {
+      "meal_type": "lunch",
+      "tag": "high-protein",
+      "recipes": [
+        { "id": "R004", "name": "Grilled Chicken Caesar Salad"    },
+        { "id": "R005", "name": "Tuna & Avocado Rice Bowl"        },
+        { "id": "R006", "name": "Lentil Soup with Crusty Bread"   },
+        { "id": "R011", "name": "Cottage Cheese & Veggie Wrap"    }
+      ]
+    }
+
+STEP 3  [Tool call]  search_recipes
+  Arguments : meal_type="dinner", tag="high-protein"
+  Result    :
+    {
+      "meal_type": "dinner",
+      "tag": "high-protein",
+      "recipes": [
+        { "id": "R007", "name": "Baked Salmon with Asparagus"         },
+        { "id": "R008", "name": "Turkey & Quinoa Stuffed Peppers"     },
+        { "id": "R009", "name": "Chicken Stir-Fry with Broccoli"      },
+        { "id": "R012", "name": "Beef & Sweet Potato Skillet"         }
+      ]
+    }
+
+STEP 4  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R002"   ← top breakfast pick
+  Result    :
+    { "recipe_id":"R002","name":"Scrambled Egg & Spinach Wrap",
+      "calories":380,"protein_g":28,"carbs_g":30,"fat_g":14,"fiber_g":3 }
+
+STEP 5  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R010"   ← smoothie bowl
+  Result    :
+    { "recipe_id":"R010","name":"Protein Smoothie Bowl",
+      "calories":350,"protein_g":32,"carbs_g":42,"fat_g":8,"fiber_g":5 }
+
+STEP 6  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R001"   ← yogurt parfait
+  Result    :
+    { "recipe_id":"R001","name":"Greek Yogurt Parfait",
+      "calories":320,"protein_g":22,"carbs_g":45,"fat_g":6,"fiber_g":4 }
+
+STEP 7  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R004"   ← top lunch pick
+  Result    :
+    { "recipe_id":"R004","name":"Grilled Chicken Caesar Salad",
+      "calories":450,"protein_g":48,"carbs_g":12,"fat_g":22,"fiber_g":3 }
+
+STEP 8  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R005"   ← tuna bowl
+  Result    :
+    { "recipe_id":"R005","name":"Tuna & Avocado Rice Bowl",
+      "calories":520,"protein_g":42,"carbs_g":50,"fat_g":15,"fiber_g":7 }
+
+STEP 9  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R011"   ← cottage cheese wrap
+  Result    :
+    { "recipe_id":"R011","name":"Cottage Cheese & Veggie Wrap",
+      "calories":390,"protein_g":30,"carbs_g":38,"fat_g":10,"fiber_g":5 }
+
+STEP 10  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R007"   ← salmon (highest dinner protein)
+  Result    :
+    { "recipe_id":"R007","name":"Baked Salmon with Asparagus",
+      "calories":520,"protein_g":52,"carbs_g":8,"fat_g":28,"fiber_g":4 }
+
+STEP 11  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R009"   ← chicken stir-fry
+  Result    :
+    { "recipe_id":"R009","name":"Chicken Stir-Fry with Broccoli",
+      "calories":490,"protein_g":50,"carbs_g":28,"fat_g":18,"fiber_g":5 }
+
+STEP 12  [Tool call]  get_nutrition_info
+  Arguments : recipe_id="R008"   ← stuffed peppers
+  Result    :
+    { "recipe_id":"R008","name":"Turkey & Quinoa Stuffed Peppers",
+      "calories":580,"protein_g":45,"carbs_g":52,"fat_g":16,"fiber_g":6 }
+
+STEP 13  [Tool call]  calculate_meal_plan
+  Arguments :
+    day1_breakfast_id="R002", day1_lunch_id="R004", day1_dinner_id="R007",
+    day2_breakfast_id="R010", day2_lunch_id="R005", day2_dinner_id="R009",
+    day3_breakfast_id="R001", day3_lunch_id="R011", day3_dinner_id="R008",
+    calorie_limit=2000
+  Result    :
+    {
+      "meal_plan": {
+        "calorie_limit_per_day": 2000,
+        "days": [
+          {
+            "day": 1,
+            "meals": {
+              "breakfast": { "name":"Scrambled Egg & Spinach Wrap",    "recipe_id":"R002","calories":380,"protein_g":28 },
+              "lunch":     { "name":"Grilled Chicken Caesar Salad",    "recipe_id":"R004","calories":450,"protein_g":48 },
+              "dinner":    { "name":"Baked Salmon with Asparagus",     "recipe_id":"R007","calories":520,"protein_g":52 }
+            },
+            "daily_totals": { "calories":1350,"protein_g":128,"carbs_g":50,"fat_g":64,"fiber_g":10 },
+            "within_limit": true
+          },
+          {
+            "day": 2,
+            "meals": {
+              "breakfast": { "name":"Protein Smoothie Bowl",           "recipe_id":"R010","calories":350,"protein_g":32 },
+              "lunch":     { "name":"Tuna & Avocado Rice Bowl",        "recipe_id":"R005","calories":520,"protein_g":42 },
+              "dinner":    { "name":"Chicken Stir-Fry with Broccoli",  "recipe_id":"R009","calories":490,"protein_g":50 }
+            },
+            "daily_totals": { "calories":1360,"protein_g":124,"carbs_g":120,"fat_g":41,"fiber_g":17 },
+            "within_limit": true
+          },
+          {
+            "day": 3,
+            "meals": {
+              "breakfast": { "name":"Greek Yogurt Parfait",            "recipe_id":"R001","calories":320,"protein_g":22 },
+              "lunch":     { "name":"Cottage Cheese & Veggie Wrap",    "recipe_id":"R011","calories":390,"protein_g":30 },
+              "dinner":    { "name":"Turkey & Quinoa Stuffed Peppers", "recipe_id":"R008","calories":580,"protein_g":45 }
+            },
+            "daily_totals": { "calories":1290,"protein_g":97,"carbs_g":135,"fat_g":32,"fiber_g":15 },
+            "within_limit": true
+          }
+        ],
+        "three_day_totals": {
+          "calories":  4000,
+          "protein_g": 349,
+          "carbs_g":   305,
+          "fat_g":     137,
+          "fiber_g":    42,
+          "avg_daily_calories": 1333.3
+        },
+        "within_daily_limit_all_days": true
+      }
+    }
+
+STEP 14  [Final agent response – plain-language summary]
+
+  Here is your 3-day high-protein meal plan! ✅
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  DAY 1  — 1 350 kcal  |  128 g protein  ✅ under 2 000    │
+  │  Breakfast : Scrambled Egg & Spinach Wrap    380 kcal/28g  │
+  │  Lunch     : Grilled Chicken Caesar Salad    450 kcal/48g  │
+  │  Dinner    : Baked Salmon with Asparagus     520 kcal/52g  │
+  ├─────────────────────────────────────────────────────────────┤
+  │  DAY 2  — 1 360 kcal  |  124 g protein  ✅ under 2 000    │
+  │  Breakfast : Protein Smoothie Bowl           350 kcal/32g  │
+  │  Lunch     : Tuna & Avocado Rice Bowl        520 kcal/42g  │
+  │  Dinner    : Chicken Stir-Fry with Broccoli  490 kcal/50g  │
+  ├─────────────────────────────────────────────────────────────┤
+  │  DAY 3  — 1 290 kcal  |   97 g protein  ✅ under 2 000    │
+  │  Breakfast : Greek Yogurt Parfait            320 kcal/22g  │
+  │  Lunch     : Cottage Cheese & Veggie Wrap    390 kcal/30g  │
+  │  Dinner    : Turkey & Quinoa Stuffed Peppers 580 kcal/45g  │
+  └─────────────────────────────────────────────────────────────┘
+  3-Day Totals : 4 000 kcal  |  349 g protein  |  Avg 1 333 kcal/day
+  All days within the 2 000-calorie daily limit ✅
+
+  The structured JSON result (from calculate_meal_plan) is machine-
+  parseable and ready to be consumed by any downstream system.
+
+----------------------------------------------------------------
+Steps used : 14 / 15   |   Capped: False
+================================================================

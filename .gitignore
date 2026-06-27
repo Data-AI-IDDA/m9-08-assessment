@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Secrets – NEVER commit these
+.env
+*.key
+*.pem
+
+# IDE
+.vscode/
+.idea/
+*.swp

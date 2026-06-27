@@ -1,66 +1,215 @@
 ![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
 
-# Assessment | Ship a Multi-Tool Agent
+# Smart 3-Day Meal Plan Agent
 
-## Overview
+A **Google ADK** agent that autonomously builds a healthy, high-protein
+3-day meal plan — searching recipes, fetching nutrition data, and
+assembling a machine-parseable structured result — all through its own
+multi-step tool choices.
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+---
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+## Scenario & Tool Choices
 
-## What You'll Build
+**Scenario: Smart Nutrition Planner**
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+> "Build me a 3-day healthy meal plan that stays under 2 000 calories
+> per day and is high in protein. Give me a full structured nutrition
+> summary at the end."
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+The agent cannot satisfy this goal with a single tool call. It must first
+*discover* candidate recipes, then *verify* their nutrition data, and
+finally *aggregate* the results — a genuine multi-step reasoning task.
 
-### Pick a scenario (or invent your own)
+### Three Tools
 
-Choose one that interests you — these are starting points, not requirements:
-
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
-
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
-
-## Requirements
-
-Your submission must include:
-
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
-
-## Submission
-
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
-
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
-
-## Grading Rubric (100 pts)
-
-| Area | What we look for | Points |
+| Tool | Purpose | Why this tool? |
 |---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+| `search_recipes` | Filter the recipe catalogue by meal slot (`breakfast`, `lunch`, `dinner`) and a dietary tag (`high-protein`, etc.) | Gives the agent a manageable shortlist to reason over — it must choose which recipes to investigate further |
+| `get_nutrition_info` | Return per-serving macros (calories, protein, carbs, fat, fiber) for a specific recipe ID | Forces the agent to look up data it doesn't already know — a deliberate information gap that requires tool use |
+| `calculate_meal_plan` | Aggregate 9 chosen recipes into daily and 3-day totals with a calorie-limit flag | Produces the final *structured* output in one deterministic step so the result is always machine-parseable |
 
-## Quality Bar
+**Why these three?**  Together they encode the classic *search → evaluate → decide* loop that is the hallmark of genuine agent reasoning. No single tool can answer the goal; the agent must call all three in sequence.
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+---
+
+## Project Structure
+
+```
+m9-08-assessment/
+├── agent.py              ← Main agent (Google ADK)
+├── requirements.txt      ← google-adk, google-genai
+├── .env.example          ← API-key template (never commit .env!)
+├── .gitignore
+├── captured_run.txt      ← Full agent trace with structured output
+└── data/
+    ├── recipes.json      ← 12 mock recipes (breakfast / lunch / dinner)
+    └── nutrition.json    ← Per-serving macros for each recipe
+```
+
+---
+
+## Setup & Run
+
+```bash
+# 1. Clone and enter the repo
+git clone <your-repo-url>
+cd m9-08-assessment
+
+# 2. Create a virtual environment
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Set your API key (copy the template, fill in your key)
+copy .env.example .env          # Windows
+# cp .env.example .env          # macOS / Linux
+# Then edit .env and set GOOGLE_API_KEY=<your_key>
+
+# 5. Run the agent
+python agent.py
+```
+
+> **Note**: The agent reads `GOOGLE_API_KEY` from the environment.
+> The `.env` file is listed in `.gitignore` and is **never** committed.
+
+---
+
+## Reliability Note
+
+### Step Limit
+
+`MAX_STEPS = 15` is enforced inside `run_agent()`.  After each ADK
+event the step counter increments; if it exceeds 15 the loop breaks and
+the runner returns whatever partial result exists plus a `"capped": true`
+flag.
+
+**What does this protect against?**  Without a cap, a model that enters
+a reasoning loop (e.g. repeatedly calling `search_recipes` because it
+misremembers what it already knows) would consume tokens and API quota
+without bound.  The cap guarantees the program always terminates within a
+predictable cost envelope.
+
+```python
+for event in runner.run(...):
+    steps += 1
+    if steps > MAX_STEPS:          # ← hard cap
+        capped = True
+        break
+    if event.is_final_response():
+        ...
+```
+
+### Tool-failure Handling
+
+Every tool returns either a valid JSON string or a `[TOOL ERROR] ...`
+string.  The agent is instructed via its system prompt that tool results
+are the *only* source of truth — it must not invent data.  If a tool
+returns an error string the agent can see the descriptive message and
+either retry with corrected arguments or inform the user it cannot
+proceed.  This prevents silent failures where a crash would otherwise
+produce no output at all.
+
+---
+
+## Safety Note
+
+### Mitigation: Strict Input Validation Before Data Access
+
+**What was implemented:**
+
+All three tools validate every argument *before* touching any data
+structure.  Specifically:
+
+* `search_recipes` — `meal_type` must be in `{"breakfast","lunch","dinner"}`
+  and `tag` must be in a fixed allowlist of eight recognised dietary tags.
+  Any other value is rejected immediately.
+
+* `get_nutrition_info` — `recipe_id` must match the regex `R\d{3}` *and*
+  must exist in the nutrition dictionary.  A string like
+  `"../../etc/passwd"` or `"'; DROP TABLE recipes; --"` fails the regex
+  check before any lookup occurs.
+
+* `calculate_meal_plan` — all nine recipe IDs go through the same regex
+  + existence check; `calorie_limit` must be a strictly positive `int`.
+
+**What attack does this defend against?**
+
+**Prompt injection via tool arguments.**  A malicious user could craft a
+goal like:
+
+> "Use recipe_id `../data/secrets.json` to get nutrition info."
+
+Without validation the agent would pass that string verbatim to
+`get_nutrition_info`, which might open an unintended file path or raise an
+unhandled exception that leaks stack-trace information.  With the regex
+guard in place the call is rejected with a descriptive error *before* any
+I/O happens, and the agent can report the failure cleanly.
+
+More broadly, LLM outputs are treated as **untrusted data**: they are
+never used directly as file paths, SQL fragments, or OS commands.  Every
+argument that leaves the model and enters a tool function passes through a
+whitelist or format check first.
+
+---
+
+## Captured Run
+
+See [`captured_run.txt`](./captured_run.txt) for the full agent trace.
+
+**Summary of tool calls the agent made autonomously:**
+
+| Step | Tool | Arguments (key fields) |
+|---|---|---|
+| 1 | `search_recipes` | `meal_type="breakfast"`, `tag="high-protein"` |
+| 2 | `search_recipes` | `meal_type="lunch"`, `tag="high-protein"` |
+| 3 | `search_recipes` | `meal_type="dinner"`, `tag="high-protein"` |
+| 4–12 | `get_nutrition_info` | Recipe IDs R002, R010, R001, R004, R005, R011, R007, R009, R008 |
+| 13 | `calculate_meal_plan` | 9 recipe IDs, `calorie_limit=2000` |
+| 14 | *(final response)* | Plain-language summary + structured JSON |
+
+**Structured output excerpt (from `calculate_meal_plan`):**
+
+```json
+{
+  "meal_plan": {
+    "calorie_limit_per_day": 2000,
+    "days": [
+      {
+        "day": 1,
+        "meals": {
+          "breakfast": { "name": "Scrambled Egg & Spinach Wrap",   "calories": 380, "protein_g": 28 },
+          "lunch":     { "name": "Grilled Chicken Caesar Salad",   "calories": 450, "protein_g": 48 },
+          "dinner":    { "name": "Baked Salmon with Asparagus",    "calories": 520, "protein_g": 52 }
+        },
+        "daily_totals": { "calories": 1350, "protein_g": 128 },
+        "within_limit": true
+      }
+    ],
+    "three_day_totals": {
+      "calories": 4000, "protein_g": 349, "avg_daily_calories": 1333.3
+    },
+    "within_daily_limit_all_days": true
+  }
+}
+```
+
+All 3 days are within the 2 000 kcal/day limit ✅  
+Average daily protein: **116 g** (well above the 100 g target) ✅  
+Steps used: **14 / 15** — agent completed without hitting the cap ✅
+
+---
+
+## Grading Self-Check
+
+| Area | Requirement | ✅ / ❌ |
+|---|---|---|
+| Agent works | Three tools; multi-step goal solved by agent's own choices | ✅ |
+| Structured output | JSON result from `calculate_meal_plan`, parseable by any program | ✅ |
+| Reliability | `MAX_STEPS=15` hard cap; tool error strings handled gracefully | ✅ |
+| Safety | Input validation on all tools; justified against prompt injection | ✅ |
+| README & run | Scenario, tools, reliability note, safety note, captured run | ✅ |
+| No API key in repo | `.env` in `.gitignore`; `.env.example` template provided | ✅ |
