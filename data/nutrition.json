@@ -1,0 +1,112 @@
+{
+  "nutrition": {
+    "R001": {
+      "recipe_id": "R001",
+      "name": "Greek Yogurt Parfait",
+      "calories": 320,
+      "protein_g": 22,
+      "carbs_g": 45,
+      "fat_g": 6,
+      "fiber_g": 4
+    },
+    "R002": {
+      "recipe_id": "R002",
+      "name": "Scrambled Egg & Spinach Wrap",
+      "calories": 380,
+      "protein_g": 28,
+      "carbs_g": 30,
+      "fat_g": 14,
+      "fiber_g": 3
+    },
+    "R003": {
+      "recipe_id": "R003",
+      "name": "Oatmeal with Almond Butter",
+      "calories": 410,
+      "protein_g": 14,
+      "carbs_g": 55,
+      "fat_g": 16,
+      "fiber_g": 8
+    },
+    "R004": {
+      "recipe_id": "R004",
+      "name": "Grilled Chicken Caesar Salad",
+      "calories": 450,
+      "protein_g": 48,
+      "carbs_g": 12,
+      "fat_g": 22,
+      "fiber_g": 3
+    },
+    "R005": {
+      "recipe_id": "R005",
+      "name": "Tuna & Avocado Rice Bowl",
+      "calories": 520,
+      "protein_g": 42,
+      "carbs_g": 50,
+      "fat_g": 15,
+      "fiber_g": 7
+    },
+    "R006": {
+      "recipe_id": "R006",
+      "name": "Lentil Soup with Crusty Bread",
+      "calories": 480,
+      "protein_g": 26,
+      "carbs_g": 75,
+      "fat_g": 6,
+      "fiber_g": 18
+    },
+    "R007": {
+      "recipe_id": "R007",
+      "name": "Baked Salmon with Asparagus",
+      "calories": 520,
+      "protein_g": 52,
+      "carbs_g": 8,
+      "fat_g": 28,
+      "fiber_g": 4
+    },
+    "R008": {
+      "recipe_id": "R008",
+      "name": "Turkey & Quinoa Stuffed Peppers",
+      "calories": 580,
+      "protein_g": 45,
+      "carbs_g": 52,
+      "fat_g": 16,
+      "fiber_g": 6
+    },
+    "R009": {
+      "recipe_id": "R009",
+      "name": "Chicken Stir-Fry with Broccoli",
+      "calories": 490,
+      "protein_g": 50,
+      "carbs_g": 28,
+      "fat_g": 18,
+      "fiber_g": 5
+    },
+    "R010": {
+      "recipe_id": "R010",
+      "name": "Protein Smoothie Bowl",
+      "calories": 350,
+      "protein_g": 32,
+      "carbs_g": 42,
+      "fat_g": 8,
+      "fiber_g": 5
+    },
+    "R011": {
+      "recipe_id": "R011",
+      "name": "Cottage Cheese & Veggie Wrap",
+      "calories": 390,
+      "protein_g": 30,
+      "carbs_g": 38,
+      "fat_g": 10,
+      "fiber_g": 5
+    },
+    "R012": {
+      "recipe_id": "R012",
+      "name": "Beef & Sweet Potato Skillet",
+      "calories": 560,
+      "protein_g": 48,
+      "carbs_g": 42,
+      "fat_g": 20,
+      "fiber_g": 6
+    }
+  }
+}

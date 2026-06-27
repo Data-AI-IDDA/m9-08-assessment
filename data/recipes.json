@@ -1,0 +1,112 @@
+{
+  "recipes": [
+    {
+      "id": "R001",
+      "name": "Greek Yogurt Parfait",
+      "meal_type": "breakfast",
+      "tags": ["high-protein", "vegetarian", "quick"],
+      "servings": 1,
+      "ingredients": ["greek yogurt", "granola", "mixed berries", "honey"],
+      "prep_time_min": 5
+    },
+    {
+      "id": "R002",
+      "name": "Scrambled Egg & Spinach Wrap",
+      "meal_type": "breakfast",
+      "tags": ["high-protein", "low-carb"],
+      "servings": 1,
+      "ingredients": ["eggs", "spinach", "whole-wheat tortilla", "feta cheese"],
+      "prep_time_min": 10
+    },
+    {
+      "id": "R003",
+      "name": "Oatmeal with Almond Butter",
+      "meal_type": "breakfast",
+      "tags": ["high-fiber", "vegetarian", "vegan-option"],
+      "servings": 1,
+      "ingredients": ["rolled oats", "almond butter", "banana", "chia seeds"],
+      "prep_time_min": 8
+    },
+    {
+      "id": "R004",
+      "name": "Grilled Chicken Caesar Salad",
+      "meal_type": "lunch",
+      "tags": ["high-protein", "low-carb", "gluten-free"],
+      "servings": 1,
+      "ingredients": ["chicken breast", "romaine lettuce", "parmesan", "caesar dressing"],
+      "prep_time_min": 20
+    },
+    {
+      "id": "R005",
+      "name": "Tuna & Avocado Rice Bowl",
+      "meal_type": "lunch",
+      "tags": ["high-protein", "omega-3", "gluten-free"],
+      "servings": 1,
+      "ingredients": ["canned tuna", "brown rice", "avocado", "edamame", "soy sauce"],
+      "prep_time_min": 15
+    },
+    {
+      "id": "R006",
+      "name": "Lentil Soup with Crusty Bread",
+      "meal_type": "lunch",
+      "tags": ["high-protein", "vegetarian", "high-fiber"],
+      "servings": 1,
+      "ingredients": ["red lentils", "carrots", "celery", "cumin", "sourdough bread"],
+      "prep_time_min": 30
+    },
+    {
+      "id": "R007",
+      "name": "Baked Salmon with Asparagus",
+      "meal_type": "dinner",
+      "tags": ["high-protein", "omega-3", "gluten-free", "low-carb"],
+      "servings": 1,
+      "ingredients": ["salmon fillet", "asparagus", "lemon", "olive oil", "garlic"],
+      "prep_time_min": 25
+    },
+    {
+      "id": "R008",
+      "name": "Turkey & Quinoa Stuffed Peppers",
+      "meal_type": "dinner",
+      "tags": ["high-protein", "gluten-free"],
+      "servings": 1,
+      "ingredients": ["turkey mince", "quinoa", "bell peppers", "tomato sauce", "mozzarella"],
+      "prep_time_min": 40
+    },
+    {
+      "id": "R009",
+      "name": "Chicken Stir-Fry with Broccoli",
+      "meal_type": "dinner",
+      "tags": ["high-protein", "low-carb", "quick"],
+      "servings": 1,
+      "ingredients": ["chicken breast", "broccoli", "snap peas", "ginger", "soy sauce"],
+      "prep_time_min": 20
+    },
+    {
+      "id": "R010",
+      "name": "Protein Smoothie Bowl",
+      "meal_type": "breakfast",
+      "tags": ["high-protein", "vegetarian", "quick"],
+      "servings": 1,
+      "ingredients": ["protein powder", "frozen banana", "almond milk", "mixed seeds"],
+      "prep_time_min": 5
+    },
+    {
+      "id": "R011",
+      "name": "Cottage Cheese & Veggie Wrap",
+      "meal_type": "lunch",
+      "tags": ["high-protein", "vegetarian"],
+      "servings": 1,
+      "ingredients": ["cottage cheese", "cucumber", "tomato", "spinach", "whole-wheat wrap"],
+      "prep_time_min": 10
+    },
+    {
+      "id": "R012",
+      "name": "Beef & Sweet Potato Skillet",
+      "meal_type": "dinner",
+      "tags": ["high-protein", "gluten-free"],
+      "servings": 1,
+      "ingredients": ["lean beef mince", "sweet potato", "kale", "onion", "paprika"],
+      "prep_time_min": 30
+    }
+  ]
+}
