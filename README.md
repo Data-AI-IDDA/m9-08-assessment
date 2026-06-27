@@ -1,3 +1,203 @@
+# Study Planner Agent
+
+## Scenario
+
+This project implements an AI Study Planner Agent using Google ADK.
+
+The agent helps students create a structured study plan before an exam.
+
+The user provides:
+
+- subject
+- available days
+
+The agent collects topic information from tools, calculates the total workload, and generates a structured JSON study plan.
+
+---
+
+# Tools
+
+The agent uses three tools.
+
+## 1. list_topics(subject)
+
+Purpose:
+
+Returns all available topics for a selected subject.
+
+Reason:
+
+The agent should only use topics stored in the knowledge base and avoid generating nonexistent topics.
+
+---
+
+## 2. estimate_effort(subject, topic)
+
+Purpose:
+
+Returns information about a specific topic:
+
+- required hours
+- priority
+- description
+
+Reason:
+
+The agent uses this information to estimate the workload for each topic and build a realistic study plan.
+
+---
+
+## 3. calculate_schedule(total_hours, days)
+
+Purpose:
+
+Calculates the recommended daily study time.
+
+Reason:
+
+It converts the total workload into a daily study schedule based on the number of available days.
+
+---
+
+# Agent Workflow
+
+The agent autonomously decides when to call tools.
+
+Example:
+
+User:
+
+```text
+I have 4 days before my Machine Learning exam. Create a study plan.
+```
+
+Workflow:
+
+1. Calls `list_topics(subject)`
+2. Calls `estimate_effort(subject, topic)` for each returned topic
+3. Calculates the total required study hours
+4. Calls `calculate_schedule(total_hours, days)`
+5. Returns a structured JSON response
+
+---
+
+# Reliability
+
+To prevent infinite execution loops, the agent enforces a maximum of **10 tool calls** during a single run.
+
+If this limit is exceeded, execution stops and an error is returned instead of continuing indefinitely.
+
+The tools also perform input validation and raise clear errors for invalid requests instead of generating unsupported information.
+
+---
+
+# Safety
+
+A safety mitigation was implemented through input validation.
+
+Before performing any action, the tools validate user-provided arguments.
+
+Examples:
+
+- Unknown subjects are rejected.
+- Unknown topics are rejected.
+- Invalid day values are rejected.
+- Unrealistic schedule values are rejected.
+
+This prevents malformed or unexpected inputs from producing incorrect study plans.
+
+---
+
+# Captured Run
+
+## User Request
+
+```text
+I have 4 days before my Machine Learning exam. Create a study plan.
+```
+
+## Tool Calls
+
+```text
+[TOOL] list_topics('Machine Learning')
+
+[TOOL] estimate_effort('Machine Learning', 'Linear Algebra')
+
+[TOOL] estimate_effort('Machine Learning', 'Probability')
+
+[TOOL] estimate_effort('Machine Learning', 'Regression')
+
+[TOOL] estimate_effort('Machine Learning', 'Decision Trees')
+
+[TOOL] estimate_effort('Machine Learning', 'Neural Networks')
+
+[TOOL] calculate_schedule(24, 4)
+```
+
+## Final Structured Result
+
+```json
+{
+  "subject": "Machine Learning",
+  "days_available": 4,
+  "topics": [
+    {
+      "topic": "Linear Algebra",
+      "hours": 5,
+      "priority": "High",
+      "description": "Vectors, matrices, matrix multiplication, eigenvalues and eigenvectors."
+    },
+    {
+      "topic": "Probability",
+      "hours": 4,
+      "priority": "Medium",
+      "description": "Probability rules, conditional probability, Bayes theorem and distributions."
+    },
+    {
+      "topic": "Regression",
+      "hours": 6,
+      "priority": "High",
+      "description": "Linear regression, logistic regression and model evaluation."
+    },
+    {
+      "topic": "Decision Trees",
+      "hours": 3,
+      "priority": "Medium",
+      "description": "Tree-based models, information gain and random forests."
+    },
+    {
+      "topic": "Neural Networks",
+      "hours": 8,
+      "priority": "High",
+      "description": "Perceptrons, backpropagation and deep learning fundamentals."
+    }
+  ],
+  "total_hours": 24,
+  "hours_per_day": 6.0
+}
+```
+
+---
+
+# Technologies
+
+- Python
+- Google ADK
+- LiteLLM
+- Ollama
+- Qwen 2.5 7B
+
+
+
+
+
+
+
+
+
+
+
+
 ![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
 
 # Assessment | Ship a Multi-Tool Agent
