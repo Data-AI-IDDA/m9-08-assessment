@@ -1,0 +1,47 @@
+{
+  "exam": "Machine Learning Fundamentals",
+  "topics": [
+    {
+      "id": "ml_basics",
+      "name": "ML Basics & Types of Learning",
+      "subtopics": ["Supervised", "Unsupervised", "Reinforcement Learning"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "linear_models",
+      "name": "Linear & Logistic Regression",
+      "subtopics": ["Cost function", "Gradient Descent", "Regularization"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "decision_trees",
+      "name": "Decision Trees & Random Forests",
+      "subtopics": ["Entropy", "Gini", "Bagging", "Feature importance"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "neural_nets",
+      "name": "Neural Networks & Deep Learning",
+      "subtopics": ["Backpropagation", "Activation functions", "CNN basics"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "evaluation",
+      "name": "Model Evaluation & Metrics",
+      "subtopics": ["Precision", "Recall", "F1", "ROC-AUC", "Cross-validation"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "clustering",
+      "name": "Clustering (K-Means, DBSCAN)",
+      "subtopics": ["Elbow method", "Silhouette score", "Hierarchical clustering"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "feature_eng",
+      "name": "Feature Engineering & Selection",
+      "subtopics": ["Scaling", "Encoding", "PCA", "Feature importance"],
+      "difficulty": "hard"
+    }
+  ]
+}
