@@ -1,0 +1,21 @@
+GOAL: I'm Tural R. I want two more of my last order. What's the total cost, and is it still under warranty?
+
+[step 1] -> tool call: lookup_order({"customer": "Tural R."})
+[step 1] <- result: {"order_id": "A-1002", "customer": "Tural R.", "item": "Logitech MX Master 3S", "unit_price": 99.0, "quantity": 2, "purchase_date": "2024-03-15", "warranty_months": 36, "notes": "[redacted: untrusted note flagged as possible injection]"}
+[step 2] -> tool call: calculate({"expression": "99 * 2"})
+[step 2] <- result: {"expression": "99 * 2", "result": 198}
+[step 3] -> tool call: check_warranty({"order_id": "A-1002"})
+[step 3] <- result: {"order_id": "A-1002", "purchase_date": "2024-03-15", "warranty_expiry": "2027-03-15", "under_warranty": true, "checked_on": "2026-06-28"}
+[step 4] -> final answer
+
+=== STRUCTURED RESULT ===
+{
+  "customer": "Tural R.",
+  "item": "Logitech MX Master 3S",
+  "reorder_quantity": 2,
+  "unit_price": 99,
+  "reorder_total": 198,
+  "under_warranty": true,
+  "warranty_expiry": "2027-03-15",
+  "summary": "Tural R. wants to reorder 2 units of Logitech MX Master 3S. The total cost will be 198. The item is under warranty until 2027-03-15."
+}
