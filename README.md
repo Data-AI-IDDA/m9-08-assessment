@@ -1,66 +1,227 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
+# Study Planner Agent
 
-# Assessment | Ship a Multi-Tool Agent
+This is a multi-tool agent that builds a study plan for any exam.
+The agent decides its own steps — it is not a fixed script.
 
-## Overview
+---
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+## What It Does
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+The user gives a goal like:
 
-## What You'll Build
+> "Build me a study plan for the Data Science exam with total hours."
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+The agent calls three tools by itself, in the right order, and returns a JSON result.
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+---
 
-### Pick a scenario (or invent your own)
+## The Three Tools
 
-Choose one that interests you — these are starting points, not requirements:
+| Tool | What it does |
+|---|---|
+| `list_topics` | Gets the list of topics for the exam |
+| `estimate_effort` | Gives the study hours needed for one topic |
+| `calculate_total_hours` | Adds all the hours together and returns the total |
 
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
+I chose these three tools because the goal has three clear steps:
+first find the topics, then estimate each one, then add them up.
+Each step needs the result from the step before it — so the agent must reason and call tools in order.
 
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
+> **Note on model choice:** I used [Ollama](https://ollama.com/) with the `qwen2.5` model running locally,
+> instead of a cloud API. This is because I reached my free API limit on Google Gemini.
+> Ollama runs the model on your own computer — no API key is needed and no key is committed to the repo.
 
-## Requirements
+---
 
-Your submission must include:
+## How to Run
 
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
+**Step 1 — Install Ollama**
 
-## Submission
+Go to [https://ollama.com](https://ollama.com) and install it.
 
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
+**Step 2 — Pull the model**
 
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
+```bash
+ollama pull qwen2.5
+```
 
-## Grading Rubric (100 pts)
+**Step 3 — Install the Python library**
 
-| Area | What we look for | Points |
-|---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+```bash
+pip install ollama
+```
 
-## Quality Bar
+**Step 4 — Run the agent**
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+```bash
+python agent.py
+```
+
+---
+
+## Reliability Note
+
+**Two problems an agent can have:**
+1. It loops forever.
+2. A small model may skip a tool or return bad JSON.
+
+**How I solved both:**
+
+### 1. Step limit
+
+```python
+STEP_LIMIT = 12  # agent cannot run more than 12 steps
+
+while step < STEP_LIMIT:
+    step += 1
+    ...
+
+# if limit is reached, return error JSON
+return json.dumps({"error": "Step limit exceeded."})
+```
+
+If the agent cannot finish in 12 steps, it stops safely.
+
+### 2. Agent Enforcer (fallback logic)
+
+The agent tracks what it collects during the run:
+
+```python
+collected_topics: list[str] = []
+collected_hours:  list[int] = []
+total_hours_called = False
+```
+
+If the model gives a text reply but **skipped** `calculate_total_hours`, the code calls it automatically:
+
+```python
+if not total_hours_called and collected_hours:
+    print("[Agent Enforcer] Model skipped calculate_total_hours. Calling it now...")
+    total = calculate_total_hours(collected_hours)
+```
+
+If the model returns broken JSON, the code **builds the result itself** from the tracked data:
+
+```python
+if parsed is None and collected_topics and collected_hours:
+    print("[Agent Enforcer] Building result from tracked data...")
+    parsed = {
+        "exam": "...",
+        "study_plan": [{"topic": t, "hours": h} for t, h in zip(collected_topics, collected_hours)],
+        "total_hours": calculate_total_hours(collected_hours),
+    }
+```
+
+This means the agent always returns a valid structured result — even when the model makes mistakes.
+
+---
+
+## Safety Note
+
+**Problem:** Tool results come from outside the program. They could contain bad data —
+for example, a negative number, a number that is too large, or a value that is not a number at all.
+
+**Solution:** I treat all tool outputs as untrusted data and validate them inside `calculate_total_hours`.
+
+```python
+# 1. Wrong type → skip
+try:
+    val = int(h)
+except (ValueError, TypeError):
+    print(f"[SAFETY WARNING] Invalid value ({h!r}), skipping.")
+    continue
+
+# 2. Negative number → reset to 0
+if val < 0:
+    print(f"[SAFETY WARNING] Negative value ({val}), resetting to 0.")
+    val = 0
+
+# 3. Too large → cap at 168 (hours in one week)
+elif val > 168:
+    print(f"[SAFETY WARNING] Too large ({val}), capping at 168.")
+    val = 168
+```
+
+I also validate the input in `estimate_effort`:
+
+```python
+# Not a string → return default
+if not isinstance(topic, str):
+    return 3
+
+# String too long → possible injection → return default
+if len(topic) > 200:
+    return 3
+```
+
+**What attack does this defend against?**
+
+If a tool returns bad data (by accident or by a malicious tool), the agent will not crash or produce a wrong total.
+For example, if a tool returns `[-999, "hello", 9999]`, the code cleans it to `[0, 168]` and continues safely.
+
+---
+
+## Captured Run
+
+This is a real run of the agent:
+
+```
+🚀 Agent started! Goal: Build me a study plan for the Data Science exam with total hours.
+==================================================
+
+[Step 1] LLM is reasoning...
+[Tool Call] list_topics called with argument: Data Science
+[Tool Output] -> ['Linear Regression', 'Convolutional Neural Networks (CNN)', 'XGBoost Optimization']
+
+[Step 2] LLM is reasoning...
+[Tool Call] estimate_effort called with argument: Linear Regression
+[Tool Output] -> 4
+
+[Step 3] LLM is reasoning...
+[Tool Call] estimate_effort called with argument: Convolutional Neural Networks (CNN)
+[Tool Output] -> 8
+
+[Step 4] LLM is reasoning...
+[Tool Call] estimate_effort called with argument: XGBoost Optimization
+[Tool Output] -> 6
+
+[Step 5] LLM is reasoning...
+[Tool Call] calculate_total_hours called with argument: [4, 8, 6]
+[Tool Output] -> 18
+
+[Step 6] LLM is reasoning...
+
+[Final Step] Agent finished execution.
+
+==================== FINAL STRUCTURED RESPONSE (JSON) ====================
+{
+  "exam": "Data Science",
+  "study_plan": [
+    {
+      "topic": "Linear Regression",
+      "hours": 4
+    },
+    {
+      "topic": "Convolutional Neural Networks (CNN)",
+      "hours": 8
+    },
+    {
+      "topic": "XGBoost Optimization",
+      "hours": 6
+    }
+  ],
+  "total_hours": 18
+}
+```
+
+The agent called all three tools by itself, in the right order, without any hardcoded steps.
+
+---
+
+## Files
+
+```
+.
+├── agent.py      # the agent code
+└── README.md     # this file
+```
