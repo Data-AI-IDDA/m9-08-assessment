@@ -1,0 +1,12 @@
+{
+  "Data Structures": {
+    "topics": {
+      "Arrays": 3,
+      "Linked Lists": 4,
+      "Stacks": 3,
+      "Queues": 3,
+      "Trees": 6,
+      "Graphs": 5
+    }
+  }
+}

@@ -1,0 +1,32 @@
+Step 1:
+Tool: list_topics
+Input: Data Structures
+
+Step 2:
+Tool: estimate_effort
+Input: Arrays
+
+Step 3:
+Tool: estimate_effort
+Input: Linked Lists
+
+Step 4:
+Tool: estimate_effort
+Input: Stacks
+
+Step 5:
+Tool: estimate_effort
+Input: Queues
+
+Step 6:
+Tool: estimate_effort
+Input: Trees
+
+Step 7:
+Tool: estimate_effort
+Input: Graphs
+
+Step 8:
+Tool: calculate_hours
+Input: [3, 4, 3, 3, 6, 5]
+
