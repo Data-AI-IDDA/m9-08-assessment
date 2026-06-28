@@ -1,0 +1,35 @@
+{
+  "flights": {
+    "LHR_OPO": [
+      {"flight": "TP1234", "airline": "TAP Air Portugal", "price_eur": 89,  "duration": "2h15m"},
+      {"flight": "FR8821", "airline": "Ryanair",          "price_eur": 64,  "duration": "2h20m"},
+      {"flight": "BA0492", "airline": "British Airways",  "price_eur": 142, "duration": "2h10m"}
+    ],
+    "OPO_LHR": [
+      {"flight": "TP1235", "airline": "TAP Air Portugal", "price_eur": 92,  "duration": "2h15m"},
+      {"flight": "FR8822", "airline": "Ryanair",          "price_eur": 67,  "duration": "2h20m"},
+      {"flight": "BA0493", "airline": "British Airways",  "price_eur": 138, "duration": "2h10m"}
+    ],
+    "LGW_OPO": [
+      {"flight": "EZ1001", "airline": "EasyJet",  "price_eur": 55,  "duration": "2h25m"},
+      {"flight": "FR9901", "airline": "Ryanair",  "price_eur": 49,  "duration": "2h30m"}
+    ],
+    "OPO_LGW": [
+      {"flight": "EZ1002", "airline": "EasyJet",  "price_eur": 58,  "duration": "2h25m"},
+      {"flight": "FR9902", "airline": "Ryanair",  "price_eur": 52,  "duration": "2h30m"}
+    ]
+  },
+  "hotels": {
+    "porto": [
+      {"name": "Porto River Hostel",         "type": "hostel",       "price_per_night_eur": 28,  "rating": 4.0},
+      {"name": "Selina Porto",               "type": "hostel",       "price_per_night_eur": 35,  "rating": 4.2},
+      {"name": "Hotel Carris Porto Ribeira", "type": "3-star hotel", "price_per_night_eur": 85,  "rating": 4.5},
+      {"name": "The Yeatman",                "type": "luxury hotel", "price_per_night_eur": 220, "rating": 4.9}
+    ],
+    "lisbon": [
+      {"name": "Lisbon Lounge Hostel",       "type": "hostel",       "price_per_night_eur": 30,  "rating": 4.1},
+      {"name": "Hotel Bairro Alto",          "type": "4-star hotel", "price_per_night_eur": 130, "rating": 4.6},
+      {"name": "Memmo Alfama",               "type": "boutique",     "price_per_night_eur": 175, "rating": 4.7}
+    ]
+  }
+}
