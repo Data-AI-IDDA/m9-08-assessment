@@ -1,0 +1,37 @@
+{
+  "subject": "Data Structures",
+  "days": 10,
+  "total_hours": 24,
+  "study_plan": [
+    {
+      "day": 1,
+      "topic": "Arrays",
+      "hours": 3
+    },
+    {
+      "day": 2,
+      "topic": "Linked Lists",
+      "hours": 4
+    },
+    {
+      "day": 3,
+      "topic": "Stacks",
+      "hours": 3
+    },
+    {
+      "day": 4,
+      "topic": "Queues",
+      "hours": 3
+    },
+    {
+      "day": 5,
+      "topic": "Trees",
+      "hours": 6
+    },
+    {
+      "day": 7,
+      "topic": "Graphs",
+      "hours": 5
+    }
+  ]
+}
