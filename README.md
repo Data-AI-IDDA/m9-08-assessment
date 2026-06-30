@@ -1,4 +1,4 @@
-# 📚 Study Planner Agent
+# Study Planner Agent
 
 A hand-rolled **ReAct agent** that builds a personalised, day-by-day study
 schedule by calling three tools in the order it decides — not in a hardwired
