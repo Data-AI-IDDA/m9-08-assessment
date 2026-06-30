@@ -1,66 +1,159 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
+# Multi-Tool Agent — Trip Concierge
 
-# Assessment | Ship a Multi-Tool Agent
+A small agent that plans a trip by calling tools of its own choosing — it
+decides, turn by turn, which tool to call next based on what it has already
+learned, and stops once it has enough information to answer.
 
-## Overview
+## Setup
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+```bash
+pip install -r requirements.txt
+```
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+Set `GEMINI_API_KEY` (e.g. in a local `.env` file, never committed — see
+`.gitignore`) before running the notebook. Get a key at
+https://aistudio.google.com/apikey.
 
-## What You'll Build
+## Scenario & tools
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+**Scenario:** Trip Concierge
+**Goal:** "Plan a 3-day trip to Porto under €600 and give me the total."
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+1. `search_flights(destination)` — looks up the base flight price to a city.
+2. `search_hotels(destination, nights)` — looks up the total hotel cost for a
+   stay.
+3. `calculate_total(flight_cost, hotel_cost)` — adds the two costs together.
 
-### Pick a scenario (or invent your own)
+These three i choose because none of them alone can answer the goal: the
+agent needs to combine two independent lookups (flights, hotels) with a
+calculation step, so it genuinely has to plan a sequence rather than make one
+call.
 
-Choose one that interests you — these are starting points, not requirements:
+### How tool choice actually works
 
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
+The agent uses the Gemini API's function-calling: the three tools above are
+registered as `FunctionDeclaration`s, and on each turn the model is sent the
+running conversation (the goal, plus every prior tool result) and decides for
+itself whether to call a tool, which one, and with what arguments. The Python
+loop ([m2-09.ipynb](m2-09.ipynb)) does not hardcode an order — it only
+dispatches whatever function call the model produces and feeds the result
+back. In the captured run below the model called `search_flights` first,
+then `search_hotels`, then `calculate_total`, and finally replied with plain
+text once it had a total — all of that sequencing was the model's decision,
+not a scripted lookup table.
 
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
+Once the agent has all three tool results, the **code** (not the LLM) builds
+the final answer with Pydantic, so the structured output can't be corrupted
+by the model writing malformed JSON.
 
-## Requirements
+## Reliability
 
-Your submission must include:
+* **Step limit:** the agent loop is capped at 5 steps (`step_limit=5`). The
+  task only needs 3 tool calls, so 5 gives one retry's worth of slack for a
+  flaky call without letting a model that gets stuck looping burn API quota
+  indefinitely. If the limit is hit before all data is collected, the agent
+  returns a structured `{"status": "failed", "reason": "step limit
+  exceeded"}` instead of crashing or returning nothing.
+* **Graceful tool failure:** every tool returns `{"error": "..."}` instead of
+  raising, and the agent loop checks for that key after every call. The first
+  tool error halts the run and returns a structured failure object
+  explaining why, rather than letting the agent improvise on top of bad data.
 
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
+## Safety
 
-## Submission
+**Mitigation: treat tool arguments as untrusted input.** Tool arguments are
+populated from LLM output, which can hallucinate, be steered by
+prompt-injected text in the goal, or simply be malformed — so each tool
+validates and sanitizes its own arguments before doing anything with them,
+rather than trusting the model to only ever produce well-formed calls:
 
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
+* `search_flights` / `search_hotels` strip every character that isn't a
+  letter or whitespace out of `destination` (`re.sub(r'[^a-zA-Z\s]', '', ...)`)
+  before using it as a lookup key. This defends against path-traversal /
+  injection strings (e.g. `../../etc/passwd`, `porto; DROP TABLE
+  flights;--`) ending up anywhere near real data access — in a non-mock
+  version of this tool the same sanitized key would be used for any file or
+  DB lookup.
+* `search_hotels` rejects `nights` that isn't a positive integer ≤ 30,
+  closing off both garbage input and a trivial cost-blowup vector.
+* `calculate_total` coerces both costs to `float` inside a `try/except`,
+  explicitly rejects `NaN` (`f != f`), and rejects negative values — so a
+  model passing a string like `"NaN"` or `"-999999"` can't corrupt the final
+  total.
 
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
+This defends against the model (or anything upstream of it, including
+injected text the model might echo into an argument) feeding malicious or
+malformed values straight into a tool — the canonical "don't trust LLM tool
+calls" mitigation.
 
-## Grading Rubric (100 pts)
+## Captured run
 
-| Area | What we look for | Points |
-|---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+```
+Starting Agent with Goal: 'Plan a 3-day trip to Porto under EUR600 and give me the total.'
+Safety Check: Active. Max Step Limit: 5
+--------------------------------------------------
 
-## Quality Bar
+[Step 1/5] Calling model...
+Model chose tool: 'search_flights' with args: {'destination': 'Porto'}
+Observation (Tool Output): {'destination': 'Porto (OPO)', 'price': 180.0}
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+[Step 2/5] Calling model...
+Model chose tool: 'search_hotels' with args: {'destination': 'Porto', 'nights': 3}
+Observation (Tool Output): {'hotel_name': 'Ribeira Douro Hotel', 'price_per_night': 90.0, 'total_nights_cost': 270.0}
+
+[Step 3/5] Calling model...
+Model chose tool: 'calculate_total' with args: {'flight_cost': 180, 'hotel_cost': 270}
+Observation (Tool Output): {'total_cost': 450.0}
+
+[Step 4/5] Calling model...
+Model responded with no further tool calls: 'I am done. The total cost for your 3-day trip to Porto is EUR 450.'
+
+================ FINAL STRUCTURED OUTPUT ================
+{
+  "status": "success",
+  "destination": "Porto",
+  "total_budget": 600.0,
+  "total_actual_cost": 450.0,
+  "under_budget": true,
+  "flight": {
+    "destination": "Porto (OPO)",
+    "price": 180.0
+  },
+  "hotel": {
+    "hotel_name": "Ribeira Douro Hotel",
+    "price_per_night": 90.0,
+    "total_nights_cost": 270.0
+  }
+}
+```
+
+Full output is also saved in [m2-09.ipynb](m2-09.ipynb).
+
+### Safety mitigation in action
+
+Direct calls against the sanitized tools, run outside the agent loop to show
+the boundary holding regardless of what calls it:
+
+```
+>>> Injection attempt 1: path traversal in destination
+Input: ../../etc/passwd
+Result: {'error': "No flights found for '../../etc/passwd'"}
+
+>>> Injection attempt 2: 'porto' with SQL-ish trailing junk
+Input: porto; DROP TABLE flights;--
+Result: {'error': "No flights found for 'porto; DROP TABLE flights;--'"}
+
+>>> Type/NaN injection into calculate_total
+Input: {'flight_cost': 'NaN', 'hotel_cost': 270}
+Result: {'error': 'costs cannot be NaN'}
+```
+
+### Step-limit / failure path
+
+If a tool repeatedly errors or the model can't complete the goal within 5
+steps, the agent returns a structured failure instead of an empty or
+malformed result, e.g.:
+
+```json
+{"status": "failed", "reason": "step limit exceeded"}
+```
