@@ -1,0 +1,11 @@
+{
+  "porto": [
+    {"id": "FL-101", "carrier": "TAP Air Portugal", "price_eur": 320, "depart": "outbound+return", "notes": "Direct, economy"},
+    {"id": "FL-102", "carrier": "Ryanair", "price_eur": 180, "depart": "outbound+return", "notes": "Direct, basic fare"},
+    {"id": "FL-103", "carrier": "EasyJet", "price_eur": 245, "depart": "outbound+return", "notes": "Direct, includes 1 bag"},
+    {"id": "FL-104", "carrier": "Lufthansa", "price_eur": 410, "depart": "outbound+return", "notes": "1 stop, flexible ticket"}
+  ],
+  "lisbon": [
+    {"id": "FL-201", "carrier": "TAP Air Portugal", "price_eur": 290, "depart": "outbound+return", "notes": "Direct, economy"}
+  ]
+}
