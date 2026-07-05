@@ -64,3 +64,65 @@ Work on a branch, commit your code and README, open a Pull Request, and paste it
 - The output is genuinely **structured** and could be consumed by another program
 - Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
 - No API key is committed to the repo
+
+## My Submission
+
+### Scenario and tools
+
+**Order assistant**, hand-rolled with `google-genai` (no ADK). Three tools:
+
+- `lookup_order(order_id)` — returns item, price, purchase date, and warranty length from `orders.json`.
+- `check_warranty(order_id)` — computes today's date against the purchase date and warranty length, and returns whether the order is still covered plus the expiry date.
+- `calculate(expression)` — evaluates simple arithmetic.
+
+Splitting warranty logic into its own tool (rather than having the model reason about dates in free text) forces the date math to happen in real code, not in the model's head, and gives the agent a genuine third decision to make: whether it needs to check warranty at all for a given goal.
+
+### Reliability
+
+`run_agent` loops for at most `MAX_STEPS` (6) turns. If the model hasn't produced a final answer by then, the run stops and returns a structured `{"status": "error", "reason": "Step limit ..."}` instead of hanging forever. The same fallback shape is used when a tool reports an error (e.g. an unknown order) or when the model's final reply isn't valid JSON — every exit path, success or failure, still returns one parseable object.
+
+### Safety
+
+Both `lookup_order` and `check_warranty` validate `order_id` against a strict pattern (`^[A-Z]\d{4}$`) before touching the data file, and `calculate` parses expressions with Python's `ast` module and only evaluates a small allow-listed set of numeric operators (no `eval`). This defends against a model hallucinating or being steered (e.g. via injected text inside a tool result) into passing malformed identifiers or an arbitrary code-executing expression into a tool — the tool rejects it before it can do anything.
+
+### Captured run
+
+```
+Goal: I want two more of order A1002 - what's the total cost, and is it still under warranty?
+[step 1] lookup_order({'order_id': 'A1002'}) -> {'item': 'wireless mouse', 'price': 30, 'purchased': '2026-06-01', 'warranty_months': 6}
+[step 2] calculate({'expression': '30 * 2'}) -> {'result': 60}
+[step 3] check_warranty({'order_id': 'A1002'}) -> {'order_id': 'A1002', 'under_warranty': True, 'warranty_expires_on': '2026-12-01'}
+[step 4] final response: {"status": "ok", "order_id": "A1002", "item": "wireless mouse", "unit_price": 30, "quantity": 2, "total_cost": 60, "under_warranty": true, "warranty_expires_on": "2026-12-01"}
+
+Structured result:
+{
+  "status": "ok",
+  "order_id": "A1002",
+  "item": "wireless mouse",
+  "unit_price": 30,
+  "quantity": 2,
+  "total_cost": 60,
+  "under_warranty": true,
+  "warranty_expires_on": "2026-12-01"
+}
+
+============================================================
+
+Goal: What is the status of order A9999?
+[step 1] lookup_order({'order_id': 'A9999'}) -> {'error': 'Order A9999 not found.'}
+[step 2] final response: {"status": "error", "reason": "Order A9999 not found."}
+
+Structured result:
+{
+  "status": "error",
+  "reason": "Order A9999 not found."
+}
+```
+
+### Running it
+
+```bash
+pip install -r requirements.txt
+echo "GEMINI_API_KEY=your-key" > .env
+python agent.py
+```
