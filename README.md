@@ -1,66 +1,160 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
-
 # Assessment | Ship a Multi-Tool Agent
 
-## Overview
+## Scenario & Tools
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+**Scenario:** Order Assistant
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+**Three tools:**
 
-## What You'll Build
+| Tool | Purpose |
+|------|---------|
+| `lookup_order(order_id)` | Retrieves item, price, purchase date, warranty months from `orders.json` |
+| `check_warranty(purchased, warranty_months)` | Computes warranty expiry date and returns whether it is still active |
+| `calculate(expression)` | Evaluates arithmetic expressions — agent uses this for all math |
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+**Why this scenario:** The order assistant requires all three tools in sequence
+for a single goal — lookup → calculate → check_warranty — with no fixed script.
+The agent must decide the order and arguments itself. The tools also pair
+naturally with the two safety mitigations implemented (format validation on
+order_id, expression sanitization before eval).
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+---
 
-### Pick a scenario (or invent your own)
+## Multi-Step Goal
 
-Choose one that interests you — these are starting points, not requirements:
+> *"I want to buy two more of order A1003. What would the total cost be,
+> and is the original still under warranty? Give me a structured summary."*
 
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
+This goal cannot be answered with a single tool call. The agent must:
+1. Call `lookup_order(A1003)` to get price and purchase details
+2. Call `calculate(250 * 2)` to compute the total cost for two units
+3. Call `check_warranty(2025-11-15, 24)` to determine warranty status
+4. Assemble a structured final answer
 
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
+---
 
-## Requirements
+## Structured Output
 
-Your submission must include:
+The agent returns a JSON object after completing all tool calls:
 
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
+```json
+{
+  "goal": "I want to buy two more of order A1003...",
+  "order": "A1003",
+  "quantity": 2,
+  "unit_price": 250,
+  "total_cost": 500,
+  "warranty": {
+    "active": true,
+    "expiry_date": "2027-11-15"
+  },
+  "agent_summary": "...",
+  "tool_calls_made": 3
+}
+```
 
-## Submission
+---
 
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
+## Reliability Note — Step Limit & Graceful Failure
 
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
+The agent loop has a hard cap of **8 steps**. If the agent has not produced
+a final answer within 8 iterations, the loop exits cleanly and the structured
+output includes `agent_summary: "Agent could not complete the goal within the
+step limit."` rather than hanging indefinitely.
 
-## Grading Rubric (100 pts)
+Two additional failure modes are handled:
+- **Empty response** (model returns no content and no tool call) → loop
+  appends a nudge message and continues
+- **Early stop** (model announces intent but stops before calling a required
+  tool) → loop detects the missing tool call and re-prompts
 
-| Area | What we look for | Points |
-|---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+This means the agent never silently returns an incomplete answer and never
+runs without bound.
 
-## Quality Bar
+---
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+## Safety Note — Argument Validation Before Tool Execution
+
+Every tool validates its arguments before acting, providing defence-in-depth
+against prompt injection attacks that hijack the agent into passing malicious
+arguments:
+
+**`lookup_order` — format validation**
+- Validates `order_id` against regex `A\d{4}` before touching the orders dict
+- Defends against: path traversal (`../../etc/passwd`), injection strings,
+  or any value that doesn't match the expected format
+- If validation fails → returns `{"error": "Invalid order_id format"}` without
+  touching any data
+
+**`calculate` — expression sanitization**
+- Validates the expression against `[\d\s\.\+\-\*\/\(\)]+` before calling `eval()`
+- Defends against: arbitrary code execution via `eval()` —
+  e.g. `__import__('os').system('rm -rf /')` is rejected before execution
+- If validation fails → returns `{"error": "Unsafe expression rejected"}` without
+  evaluating anything
+
+Even if the LLM is fully hijacked by a prompt injection, the tools refuse to
+act on malicious arguments. The validation happens in Python, outside the
+model's control.
+
+---
+
+## Captured Run
+
+```
+Goal: 'I want to buy two more of order A1003. What would the total cost be,
+and is the original still under warranty? Give me a structured summary.'
+============================================================
+
+--- Step 1 ---
+  [finish_reason=tool_calls]
+  [TOOL CALL] lookup_order({'order_id': 'A1003'})
+  [TOOL RESULT] {'order_id': 'A1003', 'item': 'monitor', 'price': 250,
+                 'purchased': '2025-11-15', 'warranty_months': 24}
+
+--- Step 2 ---
+  [finish_reason=tool_calls]
+  [TOOL CALL] calculate({'expression': '250 * 2'})
+  [TOOL RESULT] {'result': 500}
+
+--- Step 3 ---
+  [NUDGE] check_warranty not yet called — nudging...
+
+--- Step 4 ---
+  [finish_reason=tool_calls]
+  [TOOL CALL] check_warranty({'purchased': '2025-11-15', 'warranty_months': 24})
+  [TOOL RESULT] {'purchase_date': '2025-11-15', 'warranty_months': 24,
+                 'expiry_date': '2027-11-15', 'today': '2026-07-06',
+                 'warranty_active': True}
+
+--- Step 5 ---
+  [finish_reason=stop]
+  [FINAL ANSWER] The monitor from order A1003 costs $250 per unit.
+  Two additional monitors would cost $500 in total. The original order
+  is still under warranty until November 15, 2027.
+
+============================================================
+STRUCTURED OUTPUT:
+{
+  "goal": "I want to buy two more of order A1003...",
+  "order": "A1003",
+  "quantity": 2,
+  "unit_price": 250,
+  "total_cost": 500,
+  "warranty": {
+    "active": true,
+    "expiry_date": "2027-11-15"
+  },
+  "agent_summary": "The monitor from order A1003 costs $250...",
+  "tool_calls_made": 3
+}
+```
+
+---
+
+## Stack
+
+- **Model:** `qwen2.5:3b` via Ollama (local, no API key)
+- **Loop:** Hand-rolled Python tool-use loop (no agent framework)
+- **Data:** `orders.json` (local file)
+- **No API key committed**
