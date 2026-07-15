@@ -1,0 +1,23 @@
+[
+    {
+        "order_id": "A1001",
+        "product": "Mechanical Keyboard",
+        "price": 120,
+        "purchase_date": "2026-03-15",
+        "warranty_years": 1
+    },
+    {
+        "order_id": "A1002",
+        "product": "Wireless Mouse",
+        "price": 45,
+        "purchase_date": "2025-11-20",
+        "warranty_years": 2
+    },
+    {
+        "order_id": "A1003",
+        "product": "27-inch Monitor",
+        "price": 280,
+        "purchase_date": "2024-06-01",
+        "warranty_years": 3
+    }
+] 
