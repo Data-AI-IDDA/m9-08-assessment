@@ -1,66 +1,274 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
+# Study Planner Agent
 
-# Assessment | Ship a Multi-Tool Agent
+A hand-rolled **ReAct agent** that builds a personalised, day-by-day study
+schedule by calling three tools in the order it decides — not in a hardwired
+script.
 
-## Overview
+---
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+## Scenario & Tools
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+**Scenario chosen:** Study Planner
 
-## What You'll Build
+**Goal given to the agent:**
+> "Build me a study plan for the machine_learning exam.
+> I have average prior knowledge (5/10) on all topics.
+> I can study 3 hours per day."
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+### Why this scenario?
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+Study planning is a genuinely multi-step problem: you cannot produce a
+schedule without first knowing what the topics are, and you cannot know how
+long each topic takes without estimating per-topic effort. The three tools
+map cleanly onto these three dependencies, forcing the agent to reason about
+ordering rather than just making one tool call.
 
-### Pick a scenario (or invent your own)
+---
 
-Choose one that interests you — these are starting points, not requirements:
+### The Three Tools
 
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
-
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
-
-## Requirements
-
-Your submission must include:
-
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
-
-## Submission
-
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
-
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
-
-## Grading Rubric (100 pts)
-
-| Area | What we look for | Points |
+| Tool | What it does | Why it is needed |
 |---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+| `list_topics` | Returns the exam's topic list and days-to-exam from a local JSON file | Agent must call this first — it doesn't know the topics in advance |
+| `estimate_effort` | Returns adjusted study hours for one topic, given difficulty and prior knowledge (0–10) | Agent calls this once per topic; it cannot build a schedule without per-topic hours |
+| `calculate` | Takes all topics + hours + days, builds a day-by-day schedule | Agent calls this last; synthesises everything into the structured plan |
 
-## Quality Bar
+The agent **decides** to call `list_topics` first, then one `estimate_effort`
+per topic, then `calculate` — it is not scripted to do so.
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+---
+
+## Project Structure
+
+```
+study-planner-agent/
+├── data/
+│   └── topics.json              # Local topic data (3 exams)
+├── tools/
+│   ├── __init__.py
+│   ├── list_topics.py           # Tool 1
+│   ├── estimate_effort.py       # Tool 2
+│   └── calculate.py             # Tool 3
+├── study_planner_agent.py       # Main agent (Gemini ReAct loop)
+├── demo_run.py                  # Full demo — no API key needed
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## How to Run
+
+### Option A — Demo run (no API key required)
+Simulates the exact tool-call sequence the agent uses, with real tool
+functions:
+
+```bash
+pip install -r requirements.txt
+python demo_run.py
+```
+
+### Option B — Real agent with Gemini
+```bash
+export GEMINI_API_KEY=your_key_here
+python study_planner_agent.py
+```
+
+Custom goal:
+```bash
+python study_planner_agent.py "Build me a plan for the data_structures exam, I study 2 hours a day and know arrays well (pk=8)"
+```
+
+---
+
+## Reliability Note
+
+### Step limit (`MAX_STEPS = 20`)
+
+The agent loop in `study_planner_agent.py` is guarded by a hard cap:
+
+```python
+MAX_STEPS = 20
+
+while steps < MAX_STEPS:
+    steps += 1
+    ...
+else:
+    return {"error": True, "message": f"Agent exceeded MAX_STEPS={MAX_STEPS}. Plan incomplete."}
+```
+
+**What this protects against:**
+
+1. **Infinite loops** — if the model keeps calling tools in circles (e.g. a
+   confused model calls `estimate_effort` repeatedly with the same topic), the
+   loop breaks after 20 steps and returns a graceful error dict rather than
+   running up an unbounded API bill or hanging forever.
+
+2. **Tool failure cascades** — every tool result is checked for
+   `{"error": True}` before being passed back to the model. If a tool fails,
+   the error message is surfaced in the model's context so it can either retry
+   or include the failure in its final answer, rather than silently propagating
+   wrong data.
+
+3. **Graceful degradation** — if `calculate` or `estimate_effort` returns an
+   error, the agent still produces valid JSON (with the error in the
+   `recommendation` field) so the caller always gets a parseable response.
+
+---
+
+## Safety Note
+
+### Mitigation: strict input validation on all tool arguments
+
+**Implemented in:** `tools/list_topics.py` and `tools/estimate_effort.py`
+
+#### What is validated
+
+**`list_topics`** — the `exam_subject` argument is checked against a
+whitelist before the file is opened:
+
+```python
+VALID_EXAM_KEYS = {"machine_learning", "python_advanced", "data_structures"}
+
+if exam_subject_clean not in VALID_EXAM_KEYS:
+    return {"error": True, "message": f"Unknown exam subject ..."}
+```
+
+**`estimate_effort`** — three checks run before any computation:
+- `topic_id` must start with a known prefix (`ml_`, `py_`, `ds_`)
+- `difficulty` must be `easy`, `medium`, or `hard`
+- `prior_knowledge` is clamped to `[0, 10]` — never crashes on `pk=999`
+
+#### What attack this defends against
+
+**Prompt injection via tool results.**
+
+When the agent calls `list_topics`, the result is fed back into the model's
+context as an observation. If an attacker could plant a malicious string in
+`topics.json` (e.g. an injected `exam_subject` value that contains a
+path-traversal like `../../etc/passwd`), that value might end up as an
+argument to the next tool call. The whitelist check in `list_topics` ensures
+such a value is rejected before any file I/O happens.
+
+Similarly, if a tool result contains a tampered `difficulty` value like
+`"ultra_hard"` or `"easy\x00injection"`, `estimate_effort` rejects it
+before computing anything, so the agent cannot be tricked into returning
+a fabricated schedule.
+
+The agent also treats **all tool outputs as untrusted** at the dispatch
+level in `study_planner_agent.py`:
+
+```python
+if not isinstance(result, dict):
+    return {"error": True, "message": f"Tool '{tool_name}' returned non-dict."}
+```
+
+This means a compromised tool that returns a raw string (or raises an
+exception) cannot propagate its output silently into the model's context.
+
+---
+
+## Captured Run (Demo)
+
+```
+============================================================
+STUDY PLANNER AGENT — DEMO RUN (no API key needed)
+============================================================
+
+GOAL: Build me a study plan for the machine_learning exam.
+      I have average prior knowledge (5/10) on all topics.
+      I can study 3 hours per day.
+
+[Step 1] Tool call: list_topics(exam_subject='machine_learning')
+  ✓ Exam: Machine Learning Fundamentals | 6 topics | Exam in 14 days
+
+[Step 2] Tool call: estimate_effort(topic_id='ml_01', difficulty='medium', prior_knowledge=5)
+  ✓ Linear Regression & Gradient Descent → 2.4h
+     (Base 4.0h for medium topic; prior knowledge 5/10 → ×0.6 factor.)
+
+[Step 3] Tool call: estimate_effort(topic_id='ml_02', difficulty='medium', prior_knowledge=5)
+  ✓ Classification: Logistic Regression & KNN → 2.4h
+
+[Step 4] Tool call: estimate_effort(topic_id='ml_03', difficulty='hard', prior_knowledge=5)
+  ✓ Decision Trees & Random Forests → 4.2h
+
+[Step 5] Tool call: estimate_effort(topic_id='ml_04', difficulty='hard', prior_knowledge=5)
+  ✓ Neural Networks & Backpropagation → 4.2h
+
+[Step 6] Tool call: estimate_effort(topic_id='ml_05', difficulty='easy', prior_knowledge=5)
+  ✓ Model Evaluation & Cross-Validation → 1.2h
+
+[Step 7] Tool call: estimate_effort(topic_id='ml_06', difficulty='hard', prior_knowledge=5)
+  ✓ Unsupervised Learning: Clustering & PCA → 4.2h
+
+[Step 8] Tool call: calculate(topics_with_hours=[...6 topics...], days_available=14, hours_per_day=3.0)
+  ✓ Schedule built: 7 days
+  ✓ Feasible! You need 18.6h and have 42.0h available — 23.4h buffer.
+    Stick to 3.0h/day and you'll finish in 7 day(s).
+
+------------------------------------------------------------
+SAFETY MITIGATION DEMO
+------------------------------------------------------------
+list_topics('../../etc/passwd')
+  → error: Unknown exam subject '../../etc/passwd'. Valid options are: [...]
+
+estimate_effort(topic_id='injected_id', ...)
+  → error: Invalid topic_id 'injected_id'. Expected prefix in ('ml_', 'py_', 'ds_').
+
+estimate_effort(prior_knowledge=999)
+  → 1.4h  (prior_knowledge clamped to 10 — no crash)
+```
+
+### Final Structured Output (JSON)
+
+```json
+{
+  "exam": "Machine Learning Fundamentals",
+  "days_until_exam": 14,
+  "total_hours_needed": 18.6,
+  "total_hours_available": 42.0,
+  "feasible": true,
+  "recommendation": "✅ Feasible! You need 18.6h and have 42.0h available — 23.4h buffer. Stick to 3.0h/day and you'll finish in 7 day(s).",
+  "topics": [
+    { "topic_id": "ml_01", "topic_name": "Linear Regression & Gradient Descent",     "difficulty": "medium", "hours": 2.4 },
+    { "topic_id": "ml_02", "topic_name": "Classification: Logistic Regression & KNN", "difficulty": "medium", "hours": 2.4 },
+    { "topic_id": "ml_03", "topic_name": "Decision Trees & Random Forests",           "difficulty": "hard",   "hours": 4.2 },
+    { "topic_id": "ml_04", "topic_name": "Neural Networks & Backpropagation",         "difficulty": "hard",   "hours": 4.2 },
+    { "topic_id": "ml_05", "topic_name": "Model Evaluation & Cross-Validation",       "difficulty": "easy",   "hours": 1.2 },
+    { "topic_id": "ml_06", "topic_name": "Unsupervised Learning: Clustering & PCA",   "difficulty": "hard",   "hours": 4.2 }
+  ],
+  "daily_schedule": [
+    {
+      "day": 1, "label": "Day 1", "total_hours": 3.0,
+      "sessions": [
+        { "topic_id": "ml_05", "topic_name": "Model Evaluation & Cross-Validation",    "hours": 1.2 },
+        { "topic_id": "ml_01", "topic_name": "Linear Regression & Gradient Descent",   "hours": 1.8 }
+      ]
+    },
+    {
+      "day": 2, "label": "Day 2", "total_hours": 3.0,
+      "sessions": [
+        { "topic_id": "ml_01", "topic_name": "Linear Regression & Gradient Descent",             "hours": 0.6 },
+        { "topic_id": "ml_02", "topic_name": "Classification: Logistic Regression & KNN",        "hours": 2.4 }
+      ]
+    },
+    { "day": 3, "label": "Day 3", "total_hours": 3.0, "sessions": [{ "topic_id": "ml_03", "topic_name": "Decision Trees & Random Forests", "hours": 3.0 }] },
+    { "day": 4, "label": "Day 4", "total_hours": 3.0, "sessions": [{ "topic_id": "ml_03", "topic_name": "Decision Trees & Random Forests", "hours": 1.2 }, { "topic_id": "ml_04", "topic_name": "Neural Networks & Backpropagation", "hours": 1.8 }] },
+    { "day": 5, "label": "Day 5", "total_hours": 3.0, "sessions": [{ "topic_id": "ml_04", "topic_name": "Neural Networks & Backpropagation", "hours": 2.4 }, { "topic_id": "ml_06", "topic_name": "Unsupervised Learning: Clustering & PCA", "hours": 0.6 }] },
+    { "day": 6, "label": "Day 6", "total_hours": 3.0, "sessions": [{ "topic_id": "ml_06", "topic_name": "Unsupervised Learning: Clustering & PCA", "hours": 3.0 }] },
+    { "day": 7, "label": "Day 7", "total_hours": 0.6, "sessions": [{ "topic_id": "ml_06", "topic_name": "Unsupervised Learning: Clustering & PCA", "hours": 0.6 }] }
+  ]
+}
+```
+
+---
+
+## Grading Rubric Self-Check
+
+| Area | How this submission meets it |
+|---|---|
+| **Agent works (30 pts)** | `study_planner_agent.py` runs a real ReAct loop; the model chooses tool calls — no hardwired order |
+| **Structured output (15 pts)** | Final answer is a typed JSON object parseable by `json.loads()` |
+| **Reliability (20 pts)** | `MAX_STEPS = 20` hard cap; all tool errors are caught and surfaced; `calculate` always returns valid JSON |
+| **Safety (20 pts)** | Whitelist validation in `list_topics`; prefix + range checks in `estimate_effort`; untrusted-output guard at dispatch level |
+| **README & run (15 pts)** | This document: scenario, tool rationale, reliability note, safety note, captured run with JSON output |

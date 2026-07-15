@@ -1,0 +1,118 @@
+{
+  "exams": {
+    "machine_learning": {
+      "name": "Machine Learning Fundamentals",
+      "exam_date_days_away": 14,
+      "topics": [
+        {
+          "id": "ml_01",
+          "name": "Linear Regression & Gradient Descent",
+          "difficulty": "medium",
+          "prerequisite": null
+        },
+        {
+          "id": "ml_02",
+          "name": "Classification: Logistic Regression & KNN",
+          "difficulty": "medium",
+          "prerequisite": "ml_01"
+        },
+        {
+          "id": "ml_03",
+          "name": "Decision Trees & Random Forests",
+          "difficulty": "hard",
+          "prerequisite": "ml_02"
+        },
+        {
+          "id": "ml_04",
+          "name": "Neural Networks & Backpropagation",
+          "difficulty": "hard",
+          "prerequisite": "ml_03"
+        },
+        {
+          "id": "ml_05",
+          "name": "Model Evaluation & Cross-Validation",
+          "difficulty": "easy",
+          "prerequisite": null
+        },
+        {
+          "id": "ml_06",
+          "name": "Unsupervised Learning: Clustering & PCA",
+          "difficulty": "hard",
+          "prerequisite": "ml_02"
+        }
+      ]
+    },
+    "python_advanced": {
+      "name": "Advanced Python Programming",
+      "exam_date_days_away": 10,
+      "topics": [
+        {
+          "id": "py_01",
+          "name": "Decorators & Context Managers",
+          "difficulty": "medium",
+          "prerequisite": null
+        },
+        {
+          "id": "py_02",
+          "name": "Generators & Iterators",
+          "difficulty": "medium",
+          "prerequisite": null
+        },
+        {
+          "id": "py_03",
+          "name": "Concurrency: Threading & Asyncio",
+          "difficulty": "hard",
+          "prerequisite": "py_01"
+        },
+        {
+          "id": "py_04",
+          "name": "Metaclasses & Descriptors",
+          "difficulty": "hard",
+          "prerequisite": "py_01"
+        },
+        {
+          "id": "py_05",
+          "name": "Testing with Pytest",
+          "difficulty": "easy",
+          "prerequisite": null
+        }
+      ]
+    },
+    "data_structures": {
+      "name": "Data Structures & Algorithms",
+      "exam_date_days_away": 7,
+      "topics": [
+        {
+          "id": "ds_01",
+          "name": "Arrays, Stacks & Queues",
+          "difficulty": "easy",
+          "prerequisite": null
+        },
+        {
+          "id": "ds_02",
+          "name": "Linked Lists & Trees",
+          "difficulty": "medium",
+          "prerequisite": "ds_01"
+        },
+        {
+          "id": "ds_03",
+          "name": "Graph Algorithms (BFS, DFS)",
+          "difficulty": "hard",
+          "prerequisite": "ds_02"
+        },
+        {
+          "id": "ds_04",
+          "name": "Sorting & Searching Algorithms",
+          "difficulty": "medium",
+          "prerequisite": "ds_01"
+        },
+        {
+          "id": "ds_05",
+          "name": "Dynamic Programming",
+          "difficulty": "hard",
+          "prerequisite": "ds_04"
+        }
+      ]
+    }
+  }
+}
