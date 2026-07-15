@@ -1,66 +1,257 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
+# Trip Concierge Agent
 
-# Assessment | Ship a Multi-Tool Agent
+Istanbuldan Porto-ya 3 gunluk seyahet planlayan multi-tool agent. Agent ozu qarar verir hansi tool-u ne vaxt cagiracagini — hardcoded script deyil.
 
-## Overview
+## Ssenari ve Tool-lar
 
-This is your chance to put the second half of the unit together. You'll build a small but genuinely useful **agent** that uses **three tools** to accomplish a real, multi-step goal — deciding its own steps, the way an agent should — and returns a **structured result**. Then you'll show you understand the grown-up parts: one reliability safeguard and one safety mitigation.
+**Ssenari:** Istifadeciye budce icinde seyahet planlasdirmaq.  
+**Meqsed:** "Istanbuldan Porto-ya 3 gunluk seyahet planla, budce 600€-dan az olsun."
 
-No RAG is required here. This is about **agents and tool use**: an agent that reasons, calls tools, and acts.
+| Tool | Ne Edir | Niye Secildi |
+|------|---------|-------------|
+| `search_flights` | Ucus axtarisi — cixis seheri, hedef seher ve tarixe gore | Seyahetin esas hissesi ucus — agent evvelce gidis, sonra donus ucusunu axtarir |
+| `search_hotels` | Otel axtarisi — seher, gece sayi ve maks qiymete gore | Otel ikinci boyuk xerc — agent ucuslardan sonra qalan budceye gore otel axtarir |
+| `calculate` | Riyazi hesablama — umumi xerc, budce yoxlamasi | Agent muxtelif variant xerclerini toplama ucun bunu istifade edir |
 
-## What You'll Build
+Bu 3 tool birlikde tam bir seyahet planlasdirma workflow-unu ehate edir: nece gedeceksen, harada qalacaqsan, nece basina gelecek.
 
-An agent (use **Google ADK**, or a hand-rolled loop if you prefer — your choice) that:
+## Qurulma
 
-- has **three tools** it can call,
-- is given a **multi-step goal** it can't satisfy with a single tool call,
-- **decides for itself** which tools to use and in what order,
-- returns a **structured final result** (e.g. a small JSON object or a clearly formatted report), and
-- is **bounded** (a step limit) and **guarded** (one safety mitigation you implement and explain).
+```bash
+# 1. Dependency-leri qur
+pip install -r requirements.txt
 
-### Pick a scenario (or invent your own)
+# 2. API key-i ayarla
+cp .env.example .env
+# .env faylini acib GEMINI_API_KEY-i yaz
 
-Choose one that interests you — these are starting points, not requirements:
+# 3. Agenti isle sal
+python agent.py
+```
 
-- **Trip concierge** — tools: `search_flights`, `search_hotels`, `calculate`. Goal: "Plan a 3-day trip to Porto under €600 and give me the total." Output: a structured itinerary with a cost breakdown.
-- **Order assistant** — tools: `lookup_order`, `check_warranty`, `calculate`. Goal: "I want two more of my last order — total cost, and is it still under warranty?" Output: a structured summary.
-- **Study planner** — tools: `list_topics`, `estimate_effort`, `calculate`. Goal: "Build me a study plan for the exam with total hours." Output: a structured plan.
+## Etibarliliq (Reliability)
 
-Your tools can use small local data files (like the `orders.json` you've seen) or return mock data — the focus is the **agent's behaviour**, not a real backend.
+### Step Limit
+Agent **maksimum 10 addim** icra ede biler. Eger 10 addimda meqsedini tamamlaya bilmese, aydin xeta mesaji ile dayanir. Bu bezi hallarda bash vere biler:
 
-## Requirements
+- Model dongu-ye (loop) duserse
+- Tool-lar davamedici xeta vererse  
+- Meqsed coxlu muraciyet teleb ederse
 
-Your submission must include:
+Step limit olmadan agent sonsuz isleye biler — bu hem API xercini artirardi, hem de sistemi yukleyerdi.
 
-1. **A working agent** with three tools that solves the multi-step goal by its own tool choices (not a script you hardwired).
-2. **A structured output** — the final answer in a parseable, well-shaped form, not just free text.
-3. **A step limit** so the agent cannot loop forever, with a sensible cap.
-4. **One safety mitigation** that you implement and can justify — for example, treating tool results as untrusted data, validating a tool's arguments before acting, or requiring confirmation before a "destructive" tool runs.
-5. **A README** in your repo covering:
-   - which scenario and three tools you chose, and why,
-   - one **reliability** note (how your step limit / failure handling protects the run),
-   - one **safety** note (the mitigation you added and what attack it defends against),
-   - a captured run showing the agent's tool calls and structured result.
+### Retry Mexanizmi (Exponential Backoff)
+API cagirisi ugursuz olsa, agent **3 defe yeniden cehd edir** artan gozleme muddeti ile (2s, 4s, 8s). Bu, muveqqeti sebekexetalari ve rate-limit problemlerini hell edir:
 
-## Submission
+```python
+for attempt in range(1, MAX_RETRIES + 1):
+    try:
+        response = client.models.generate_content(...)
+        break  # Ugurlu
+    except Exception as e:
+        delay = RETRY_BASE_DELAY ** attempt  # 2s, 4s, 8s
+        time.sleep(delay)
+```
 
-Work on a branch, commit your code and README, open a Pull Request, and paste its link into the submission box.
+3 cehdden sonra da ugursuz olsa, agent xeta mesaji ile dayanir.
 
-**Deadline:** Sunday 28 June 2026, 23:59 local time. Late submissions are scored at 70% maximum.
+### Output Retry
+Eger model JSON formatinda cavab vermese ve ya JSON sxemasi yanlis olsa, agent **modele yeniden cehd etmesini isteyir** — step limit icinde. Bu, modelin "lazy" cavab vermesinin qarsisini alir.
 
-## Grading Rubric (100 pts)
+### Tool Failure Handling
+Her tool cagirisi `try/except` icindedir. Tool xeta verse, agent xetani gorup basqa yol tapa biler. Tool-un ozleri de `{"status": "error", "message": "..."}` formatinda xeta qaytarir — belelikle agent hardcoded xeta mesajlari ile deyil, structured xeta melumati ile isleyir.
 
-| Area | What we look for | Points |
-|---|---|---|
-| **Agent works** | Three tools; the multi-step goal is solved by the agent's own tool choices | 30 |
-| **Structured output** | Final result is well-shaped and parseable, not free text | 15 |
-| **Reliability** | A working step limit; graceful handling when a tool fails or the goal can't be met | 20 |
-| **Safety** | A real mitigation, correctly implemented and clearly justified | 20 |
-| **README & run** | Clear tool choices, reliability + safety notes, and a captured run | 15 |
+## Tehlukesizlik (Safety)
 
-## Quality Bar
+### Mitigation: Safe Expression Parser + Input Validation
 
-- The agent **decides its own steps** — reviewers should see tool calls it chose, not a fixed script
-- The output is genuinely **structured** and could be consumed by another program
-- Both the **step limit** and the **safety mitigation** actually run, and you can explain what each protects against
-- No API key is committed to the repo
+**Problem:** `calculate` tool-u riyazi ifade hesablamalidir. Eger `eval()` istifade olunsa, model "1+1" evezine `__import__("os").system("rm -rf /")` kimi tehlukeli ifade gondere biler — bu **code injection** hucumudur.
+
+**Hell:** `eval()` evezine **AST (Abstract Syntax Tree) parser** istifade edirik:
+
+```python
+# Tehlukeli - eval istifade etme!
+result = eval(expression)  # ❌ 
+
+# Tehlukesiz - AST parser
+tree = ast.parse(expression, mode="eval")
+result = _safe_eval(tree.body)  # ✅
+```
+
+AST parser yalniz reqemlere ve 4 operatora (+, -, *, /) icaze verir. Her hansi basqa ifade (funksiya cagirisi, import, deisken) reject edilir.
+
+**Elave qoruma qatlari:**
+1. **Argument validation:** Tool cagrilmadan evvel arqumentler yoxlanir (tarix formati, menfi ededler, tehlukeli sozler)
+2. **Output sanitization:** Tool neticesi untrusted data kimi yoxlanir — tip yoxlamasi, uzun string-lerin kesilmesi
+3. **Expression uzunlugu limiti:** 200 simvoldan uzun ifadeler reject edilir (DoS-dan qorunma)
+4. **API key qorunmasi:** `.gitignore` ile `.env` repo-ya push edilmir
+
+**Neyi qoruyur:**
+- Code injection hucumu (zererli kod icrasi)
+- DoS hucumu (cox uzun ifade ile sistemi yukleme)
+- Prompt injection (model tool-a tehlukeli input gondermesi)
+
+## Captured Run
+
+### Real Tool Testleri
+
+Asagida tool-larin real test neticeleri gosterilir (`python test_tools.py` ile):
+
+```
+==================================================
+TOOL TESTLƏRİ
+==================================================
+
+--- Test 1: Uçuş axtarışı (Istanbul -> Porto) ---
+{
+  "status": "ok",
+  "count": 3,
+  "flights": [
+    {"airline": "TAP Portugal", "price_eur": 120, "flight_id": "TP1923"},
+    {"airline": "Pegasus", "price_eur": 95, "flight_id": "PC4401"},
+    {"airline": "Turkish Airlines", "price_eur": 155, "flight_id": "TK1573"}
+  ]
+}
+
+--- Test 2: Dönüş uçuşu (Porto -> Istanbul) ---
+{
+  "status": "ok",
+  "count": 3,
+  "flights": [
+    {"airline": "TAP Portugal", "price_eur": 130, "flight_id": "TP1924"},
+    {"airline": "Pegasus", "price_eur": 88, "flight_id": "PC4402"},
+    {"airline": "Turkish Airlines", "price_eur": 160, "flight_id": "TK1574"}
+  ]
+}
+
+--- Test 3: Otel axtarışı (Porto, 3 gecə, maks 100€/gecə) ---
+{
+  "status": "ok",
+  "count": 4,
+  "hotels": [
+    {"name": "Porto River House", "price_per_night_eur": 55, "total_price_eur": 165},
+    {"name": "Ribeira Boutique Hotel", "price_per_night_eur": 95, "total_price_eur": 285},
+    {"name": "Downtown Porto Hostel", "price_per_night_eur": 30, "total_price_eur": 90},
+    {"name": "Aliados Central Suites", "price_per_night_eur": 65, "total_price_eur": 195}
+  ]
+}
+
+--- Test 4: Normal hesablama ---
+{"status": "ok", "expression": "95 + 88 + 55 * 3", "result": 348}
+
+--- Test 5: Safety test (code injection) ---
+{"status": "error", "message": "Hesablama xətası: İcazə verilməyən ifadə: Call(...)"}
+
+--- Test 6: Safety test (eval cəhdi) ---
+{"status": "error", "message": "Hesablama xətası: İcazə verilməyən ifadə: Call(...)"}
+
+--- Test 7: Sıfıra bölmə ---
+{"status": "error", "message": "Hesablama xətası: Sıfıra bölmək olmaz."}
+
+--- Test 8: Boş ifadə ---
+{"status": "error", "message": "Hesablama ifadəsi boş ola bilməz."}
+
+BÜTÜN TESTLƏR TAMAMLANDI
+```
+
+### Agent Run (Gozlenilen Cixis)
+
+Agent islenende asagidaki kimi cixis gozlenilir. Agent hansi tool-u, hansi ardicilliqla cagiracagina **ozu** qarar verir — system prompt-da ardicilliq gosterilmir:
+
+```
+============================================================
+TRIP CONCIERGE AGENT
+============================================================
+
+Istifadeci meqsedi: Istanbuldan Porto seherine 3 gunluk bir seyahet planla.
+Gedis tarixi 2025-09-15, donus tarixi 2025-09-18.
+Umumi budce 600 avrodan az olmalidir.
+En serfeli ucus ve oteli sec, umumi xerci hesabla.
+Maksimum addim sayi: 10
+------------------------------------------------------------
+
+--- Addim 1/10 ---
+  Tool cagirisi: search_flights({"origin": "Istanbul", "destination": "Porto", "date": "2025-09-15"})
+  Netice: {"status": "ok", "count": 3, "flights": [...]}...
+
+--- Addim 2/10 ---
+  Tool cagirisi: search_flights({"origin": "Porto", "destination": "Istanbul", "date": "2025-09-18"})
+  Netice: {"status": "ok", "count": 3, "flights": [...]}...
+
+--- Addim 3/10 ---
+  Tool cagirisi: search_hotels({"city": "Porto", "nights": 3, "max_price_per_night": 100})
+  Netice: {"status": "ok", "count": 4, "hotels": [...]}...
+
+--- Addim 4/10 ---
+  Tool cagirisi: calculate({"expression": "95 + 88 + 55 * 3"})
+  Netice: {"status": "ok", "expression": "95 + 88 + 55 * 3", "result": 348}...
+
+Model son cavabini verdi.
+
+============================================================
+STRUKTURLASDIRILMIS NETICE:
+============================================================
+{
+  "trip_plan": {
+    "destination": "Porto",
+    "dates": "2025-09-15 - 2025-09-18",
+    "outbound_flight": {
+      "flight_id": "PC4401",
+      "airline": "Pegasus",
+      "route": "Istanbul -> Porto",
+      "departure": "14:00",
+      "arrival": "17:30",
+      "price_eur": 95
+    },
+    "return_flight": {
+      "flight_id": "PC4402",
+      "airline": "Pegasus",
+      "route": "Porto -> Istanbul",
+      "departure": "16:00",
+      "arrival": "22:15",
+      "price_eur": 88
+    },
+    "hotel": {
+      "hotel_id": "HTL001",
+      "name": "Porto River House",
+      "stars": 3,
+      "rating": 8.2,
+      "price_per_night_eur": 55,
+      "nights": 3,
+      "total_hotel_eur": 165
+    },
+    "cost_breakdown": {
+      "outbound_flight_eur": 95,
+      "return_flight_eur": 88,
+      "hotel_total_eur": 165,
+      "grand_total_eur": 348
+    },
+    "under_budget": true,
+    "budget_eur": 600
+  }
+}
+```
+
+> **Qeyd:** Yuxaridaki agent cixisi gozlenilen neticedir. Real captured run almaq ucun:
+> ```bash
+> cp .env.example .env
+> # .env faylina GEMINI_API_KEY yazin
+> python agent.py
+> ```
+> Agent tool ardicilligini **ozu secir** — system prompt-da hansi tool-u evvel cagiracagi yazilmayib.
+
+## Fayl Strukturu
+
+```
+assesment/
+├── agent.py          # Esas agent loop — Gemini ile danisir, tool-lari idare edir
+├── tools.py          # 3 tool: search_flights, search_hotels, calculate
+├── mock_data.py      # Ucus ve otel mock datalari
+├── test_tools.py     # Tool testleri
+├── requirements.txt  # Python dependency-leri
+├── .env.example      # API key numunesi
+├── .gitignore        # .env ve cache fayllari ignore edir
+└── README.md         # Bu fayl
+```
+
+
